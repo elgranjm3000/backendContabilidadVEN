@@ -5,37 +5,30 @@ namespace App\Policies;
 use App\Models\User;
 use App\Models\Payment;
 
-class PaymentPolicy
+class PaymentPolicy extends BasePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isStaff();
+        return $this->canView($user);
     }
 
     public function view(User $user, Payment $payment): bool
     {
-        return $user->company_id === $payment->company_id && $user->isStaff();
+        return $this->belongsToUserCompany($user, $payment) && $this->canView($user);
     }
 
     public function create(User $user): bool
     {
-        return $user->isStaff();
+        return $this->canCreate($user);
     }
 
     public function update(User $user, Payment $payment): bool
     {
-        return $user->company_id === $payment->company_id && $user->isManager();
+        return $this->belongsToUserCompany($user, $payment) && $this->canUpdate($user);
     }
 
     public function delete(User $user, Payment $payment): bool
     {
-        return $user->company_id === $payment->company_id && $user->isManager();
-    }
-
-    public function refund(User $user, Payment $payment): bool
-    {
-        return $user->company_id === $payment->company_id && 
-               $user->isManager() && 
-               $payment->status === 'paid';
+        return $this->belongsToUserCompany($user, $payment) && $this->canDelete($user);
     }
 }

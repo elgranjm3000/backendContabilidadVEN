@@ -9,6 +9,16 @@ use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\AppointmentController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\SupplierController;
+use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\InvoiceController;
+use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\TransactionController;
+use App\Http\Controllers\Api\TaxRateController;
+use App\Http\Controllers\Api\TaxRetentionController;
+use App\Http\Controllers\Api\BankAccountController;
+use App\Http\Controllers\Api\PaymentMethodController;
 
 Route::prefix('v1')->group(function () {
     
@@ -17,57 +27,79 @@ Route::prefix('v1')->group(function () {
     
     // Protected routes
     Route::middleware('auth:sanctum')->group(function () {
-        
-        // Authentication
-        Route::post('/auth/logout', [AuthController::class, 'logout']);
-        Route::get('/auth/me', [AuthController::class, 'me']);
-        
-        // Companies
-        Route::apiResource('companies', CompanyController::class);
-        
-        // Users
-        Route::apiResource('users', UserController::class);
-        
-        // Clients
-        Route::apiResource('clients', ClientController::class);
-        
-        // Services
-        Route::apiResource('services', ServiceController::class);
-        
-        // Appointments
-        Route::apiResource('appointments', AppointmentController::class);
-        Route::patch('/appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule']);
-        Route::patch('/appointments/{appointment}/cancel', [AppointmentController::class, 'cancel']);
-        Route::get('/appointments/availability/check', [AppointmentController::class, 'availability']);
-        
-        // Payments
-        Route::apiResource('payments', PaymentController::class);
-        Route::patch('/payments/{payment}/refund', [PaymentController::class, 'refund']);
-        
-        // Reports
-        Route::prefix('reports')->group(function () {
-            Route::get('/daily-occupancy', [ReportController::class, 'dailyOccupancy']);
-            Route::get('/sales-by-date-range', [ReportController::class, 'salesByDateRange']);
-            Route::get('/frequent-clients', [ReportController::class, 'frequentClients']);
-            Route::get('/monthly-overview', [ReportController::class, 'monthlyOverview']);
-        });
-        
-        // Data Export
-        Route::post('/export/{type}/{format}', function ($type, $format) {
-            $filters = request()->all();
-            
-            \App\Jobs\ExportDataJob::dispatch(
-                $type,
-                $format,
-                $filters,
-                auth()->user()->company_id,
-                auth()->id()
-            );
-            
-            return response()->json([
-                'success' => true,
-                'message' => 'Export started. You will be notified when it\'s ready.',
-            ]);
-        })->middleware('can:export-data');
+       // Auth routes
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/me', [AuthController::class, 'me']);
+
+    // Companies
+    Route::apiResource('companies', CompanyController::class);
+    Route::get('companies/{company}/stats', [CompanyController::class, 'stats']);
+
+    // Users
+    Route::apiResource('users', UserController::class);
+
+    // Customers
+    Route::apiResource('customers', CustomerController::class);
+    Route::get('customers/{customer}/invoices', [CustomerController::class, 'invoices']);
+    Route::get('customers/{customer}/stats', [CustomerController::class, 'stats']);
+
+    // Suppliers
+    Route::apiResource('suppliers', SupplierController::class);
+    Route::get('suppliers/{supplier}/invoices', [SupplierController::class, 'invoices']);
+    Route::get('suppliers/{supplier}/stats', [SupplierController::class, 'stats']);
+
+    // Products
+    Route::apiResource('products', ProductController::class);
+    Route::post('products/{product}/update-stock', [ProductController::class, 'updateStock']);
+    Route::get('products/low-stock', [ProductController::class, 'lowStock']);
+    Route::get('products/categories', [ProductController::class, 'categories']);
+
+    // Invoices
+    Route::apiResource('invoices', InvoiceController::class);
+    Route::post('invoices/{invoice}/mark-as-paid', [InvoiceController::class, 'markAsPaid']);
+    Route::post('invoices/{invoice}/cancel', [InvoiceController::class, 'cancel']);
+    Route::post('invoices/{invoice}/duplicate', [InvoiceController::class, 'duplicate']);
+
+    // Payments
+    Route::apiResource('payments', PaymentController::class);
+
+    // Accounts
+    Route::apiResource('accounts', AccountController::class);
+    Route::get('accounts/{account}/balance', [AccountController::class, 'balance']);
+    Route::get('accounts/{account}/transactions', [AccountController::class, 'transactions']);
+
+    // Transactions
+    Route::apiResource('transactions', TransactionController::class);
+    Route::post('transactions/{transaction}/reconcile', [TransactionController::class, 'reconcile']);
+
+    // Tax Rates
+    Route::apiResource('tax-rates', TaxRateController::class);
+
+    // Tax Retentions
+    Route::apiResource('tax-retentions', TaxRetentionController::class);
+
+    // Bank Accounts
+    Route::apiResource('bank-accounts', BankAccountController::class);
+    Route::get('bank-accounts/{bankAccount}/transactions', [BankAccountController::class, 'transactions']);
+
+    // Payment Methods
+    Route::apiResource('payment-methods', PaymentMethodController::class);
+
+    // Reports
+    Route::prefix('reports')->group(function () {
+        Route::get('balance-sheet', [ReportController::class, 'balanceSheet']);
+        Route::get('income-statement', [ReportController::class, 'incomeStatement']);
+        Route::get('trial-balance', [ReportController::class, 'trialBalance']);
+        Route::get('cash-flow', [ReportController::class, 'cashFlow']);
+        Route::get('accounts-receivable', [ReportController::class, 'accountsReceivable']);
+        Route::get('accounts-payable', [ReportController::class, 'accountsPayable']);
+        Route::get('sales-summary', [ReportController::class, 'salesSummary']);
+        Route::get('purchases-summary', [ReportController::class, 'purchasesSummary']);
+        Route::get('tax-summary', [ReportController::class, 'taxSummary']);
+    });
+
+    // Dashboard
+    Route::get('dashboard/stats', [ReportController::class, 'dashboardStats']);  
+      
     });
 });

@@ -1,24 +1,25 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Traits\BelongsToCompany;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable, BelongsToCompany;
+    use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
-        'company_id',
         'name',
         'email',
         'password',
         'role',
+        'is_active',
+        'last_login_at'
     ];
 
     protected $hidden = [
@@ -30,35 +31,67 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'last_login_at' => 'datetime',
         'password' => 'hashed',
+        'is_active' => 'boolean',
     ];
 
-    public function company(): BelongsTo
+    // Relationships
+    public function companies(): BelongsToMany
     {
-        return $this->belongsTo(Company::class);
+        return $this->belongsToMany(Company::class)->withPivot('permissions', 'is_active')->withTimestamps();
     }
 
-    public function appointments(): HasMany
+    public function invoices(): HasMany
     {
-        return $this->hasMany(Appointment::class);
+        return $this->hasMany(Invoice::class, 'created_by');
     }
 
-    public function auditLogs(): HasMany
+    public function transactions(): HasMany
     {
-        return $this->hasMany(AuditLog::class);
+        return $this->hasMany(Transaction::class, 'created_by');
     }
 
-    public function isOwner(): bool
+    public function payments(): HasMany
     {
-        return $this->role === 'owner';
+        return $this->hasMany(Payment::class, 'created_by');
     }
 
-    public function isManager(): bool
+    public function recurringTransactions(): HasMany
     {
-        return in_array($this->role, ['owner', 'manager']);
+        return $this->hasMany(RecurringTransaction::class, 'created_by');
     }
 
-    public function isStaff(): bool
+    // Scopes
+    public function scopeActive($query)
     {
-        return in_array($this->role, ['owner', 'manager', 'staff']);
+        return $query->where('is_active', true);
+    }
+
+    public function scopeOfRole($query, $role)
+    {
+        return $query->where('role', $role);
+    }
+
+    // Helper methods
+    public function getCompanyIdAttribute()
+    {
+        return $this->companies()->wherePivot('is_active', true)->first()?->id;
+    }
+
+    public function hasRole(string $role): bool
+    {
+        return $this->role === $role;
+    }
+
+    public function hasAnyRole(array $roles): bool
+    {
+        return in_array($this->role, $roles);
+    }
+
+    public function canAccessCompany(int $companyId): bool
+    {
+        return $this->companies()
+            ->wherePivot('is_active', true)
+            ->where('companies.id', $companyId)
+            ->exists();
     }
 }

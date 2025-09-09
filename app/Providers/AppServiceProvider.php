@@ -2,63 +2,66 @@
 
 namespace App\Providers;
 
-use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\ServiceProvider;
+use App\Models\User;
+use App\Models\Company;
+use App\Models\Customer;
+use App\Models\Supplier;
+use App\Models\Product;
+use App\Models\Invoice;
+use App\Models\Payment;
+use App\Models\Account;
+use App\Models\Transaction;
+use App\Models\TaxRate;
+use App\Models\TaxRetention;
+use App\Models\BankAccount;
+use App\Models\PaymentMethod;
 
-class AppServiceProvider extends ServiceProvider
+use App\Policies\UserPolicy;
+use App\Policies\CompanyPolicy;
+use App\Policies\CustomerPolicy;
+use App\Policies\SupplierPolicy;
+use App\Policies\ProductPolicy;
+use App\Policies\InvoicePolicy;
+use App\Policies\PaymentPolicy;
+use App\Policies\AccountPolicy;
+use App\Policies\TransactionPolicy;
+use App\Policies\TaxRatePolicy;
+use App\Policies\TaxRetentionPolicy;
+use App\Policies\BankAccountPolicy;
+use App\Policies\PaymentMethodPolicy;
+
+use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
+
+class AuthServiceProvider extends ServiceProvider
 {
     /**
-     * Register any application services.
+     * The model to policy mappings for the application.
+     *
+     * @var array<class-string, class-string>
      */
-    public function register(): void
-    {
-        //
-    }
+    protected $policies = [
+        User::class => UserPolicy::class,
+        Company::class => CompanyPolicy::class,
+        Customer::class => CustomerPolicy::class,
+        Supplier::class => SupplierPolicy::class,
+        Product::class => ProductPolicy::class,
+        Invoice::class => InvoicePolicy::class,
+        Payment::class => PaymentPolicy::class,
+        Account::class => AccountPolicy::class,
+        Transaction::class => TransactionPolicy::class,
+        TaxRate::class => TaxRatePolicy::class,
+        TaxRetention::class => TaxRetentionPolicy::class,
+        BankAccount::class => BankAccountPolicy::class,
+        PaymentMethod::class => PaymentMethodPolicy::class,
+    ];
 
     /**
-     * Bootstrap any application services.
+     * Register any authentication / authorization services.
      */
     public function boot(): void
     {
-        $this->configureRateLimiting();
-    }
+        $this->registerPolicies();
 
-
-     protected function configureRateLimiting(): void
-    {
-        // API Rate Limiter - 60 requests per minute per user
-        RateLimiter::for('api', function (Request $request) {
-            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
-        });
-
-        // Login Rate Limiter - 5 attempts per minute per IP
-        RateLimiter::for('login', function (Request $request) {
-            return Limit::perMinute(5)->by($request->ip());
-        });
-
-        // Global Rate Limiter - 1000 requests per minute per IP
-        RateLimiter::for('global', function (Request $request) {
-            return Limit::perMinute(1000)->by($request->ip());
-        });
-
-        // Strict Rate Limiter for sensitive operations - 10 per minute
-        RateLimiter::for('strict', function (Request $request) {
-            return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
-        });
-
-        // Reports Rate Limiter - 20 requests per minute (reports are expensive)
-        RateLimiter::for('reports', function (Request $request) {
-            return Limit::perMinute(20)->by($request->user()?->id ?: $request->ip());
-        });
-
-        // Export Rate Limiter - 3 exports per hour (heavy operations)
-        RateLimiter::for('exports', function (Request $request) {
-            return [
-                Limit::perMinute(3)->by($request->user()?->id ?: $request->ip()),
-                Limit::perHour(10)->by($request->user()?->id ?: $request->ip()),
-            ];
-        });
+        // Additional authorization logic can be added here
     }
 }
